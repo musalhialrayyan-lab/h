@@ -1,0 +1,16 @@
+{
+  "name": "Primary Memory Flashcards (EN+AR)",
+  "short_name": "Memory Cards",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Laptop_RAM_%28DDR_SODIMM%29.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

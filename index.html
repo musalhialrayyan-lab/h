@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Primary Memory Flashcards — EN + AR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1020"/>
+  <style>
+    :root { --ram:#0ea5a5; --rom:#2563eb; --mix:#7c3aed; --bg:#0b1020; --text:#e5e7eb; --muted:#a1a1aa; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background: radial-gradient(1200px 600px at 20% -10%, #0b1635 0, #0b1020 60%, #090b16 100%); color:var(--text);}
+    header { padding:20px 16px; position:sticky; top:0; backdrop-filter:blur(6px);
+      background:linear-gradient(180deg, rgba(11,16,32,.85), rgba(11,16,32,.5), rgba(11,16,32,0)); z-index:10;}
+    .title { margin:0 0 8px 0; font-weight:800; letter-spacing:.3px; }
+    .subtitle { margin:0; color:var(--muted); font-size:14px; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    button, select { background:#121a2d; color:var(--text); border:1px solid #1f2937; padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:600; }
+    button:hover { border-color:#22d3ee; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:16px; padding:16px; max-width:1200px; margin:0 auto; }
+    .card { perspective:1000px; }
+    .inner { position:relative; width:100%; height:360px; transition:transform .7s; transform-style:preserve-3d; }
+    .flipped .inner { transform: rotateY(180deg);}
+    .face { position:absolute; inset:0; padding:14px; border-radius:20px; background:linear-gradient(180deg,#0f172a,#0b1226); border:1px solid #1f2937; box-shadow:0 10px 30px rgba(0,0,0,.35); display:flex; flex-direction:column; justify-content:space-between; backface-visibility:hidden; }
+    .tag { font-size:12px; padding:6px 10px; border-radius:999px; width:max-content; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.03);}
+    .tag.ram { background:rgba(34,211,238,.08); border-color:rgba(34,211,238,.4); color:#8af2ff;}
+    .tag.rom { background:rgba(37,99,235,.15); border-color:rgba(37,99,235,.45); color:#9ec4ff;}
+    .tag.mix { background:rgba(124,58,237,.15); border-color:rgba(124,58,237,.45); color:#c9b6ff;}
+    .imgwrap { height:180px; border-radius:14px; overflow:hidden; border:1px solid #1f2937; background:#0b1020; }
+    .imgwrap img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(1.05) contrast(1.05);}
+    .heading { margin:8px 0 4px; font-size:16px; font-weight:800; line-height:1.2; }
+    .heading.ar { direction:rtl; }
+    .text { font-size:14px; color:var(--muted); line-height:1.35; }
+    .text.ar { direction:rtl; }
+    .flipbtn { margin-top:10px; width:100%; }
+    footer { text-align:center; color:var(--muted); padding:24px 0 40px; font-size:12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="title">Primary Memory Flashcards — RAM & ROM (EN + AR)</h1>
+    <p class="subtitle">Flip each card to study. Works online anywhere; installs as an app with offline support.</p>
+    <div class="controls">
+      <button id="shuffleBtn">Shuffle</button>
+      <button id="resetBtn">Reset Order</button>
+      <select id="filterSelect" title="Filter by topic">
+        <option value="all">All Topics</option>
+        <option value="ram">RAM</option>
+        <option value="rom">ROM</option>
+        <option value="mix">Mixed</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>Built as a tiny PWA — add to Home Screen on iOS/Android for one‑tap access.</footer>
+
+  <script>
+    const DATA = [{"title_en": "RAM – Definition", "title_ar": "‏RAM – التعريف", "front_en": "What is RAM (Random Access Memory)?", "front_ar": "ما هي ذاكرة الوصول العشوائي RAM؟", "back_en": "RAM is the computer’s main/primary memory used to hold the OS, programs, and data currently in use.", "back_ar": "RAM هي الذاكرة الرئيسية للحاسوب، تُخزّن نظام التشغيل والبرامج والبيانات قيد الاستخدام.", "img": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Laptop_RAM_%28DDR_SODIMM%29.jpg", "theme": "ram"}, {"title_en": "ROM – Definition", "title_ar": "‏ROM – التعريف", "front_en": "What is ROM (Read‑Only Memory)?", "front_ar": "ما هي ذاكرة القراءة فقط ROM؟", "back_en": "ROM is permanent, non‑volatile memory that stores startup/boot instructions (e.g., BIOS).", "back_ar": "ROM ذاكرة دائمة لا تفقد محتواها، تخزّن تعليمات الإقلاع (مثل BIOS).", "img": "https://upload.wikimedia.org/wikipedia/commons/f/f2/BIOS_Chip.jpg", "theme": "rom"}, {"title_en": "Volatile Memory", "title_ar": "‏الذاكرة المتطايرة", "front_en": "What does volatile memory mean?", "front_ar": "ماذا تعني الذاكرة المتطايرة؟", "back_en": "Volatile memory loses its contents when power is turned off. RAM is volatile.", "back_ar": "الذاكرة المتطايرة تفقد محتواها عند انقطاع الكهرباء. RAM متطايرة.", "img": "https://cdn.mos.cms.futurecdn.net/Gf2jbtX9yebWBg2ow9WdiD.jpg", "theme": "ram"}, {"title_en": "Non‑volatile Memory", "title_ar": "‏ذاكرة غير متطايرة", "front_en": "What does non‑volatile memory mean?", "front_ar": "ماذا تعني الذاكرة غير المتطايرة؟", "back_en": "Non‑volatile memory retains data without power. ROM is non‑volatile.", "back_ar": "الذاكرة غير المتطايرة تحتفظ بالبيانات دون طاقة. ROM غير متطايرة.", "img": "https://upload.wikimedia.org/wikipedia/commons/6/6e/EPROM-chip.jpg", "theme": "rom"}, {"title_en": "Primary Memory Types", "title_ar": "‏أنواع الذاكرة الأولية", "front_en": "Name the two types of primary memory.", "front_ar": "اذكر نوعي الذاكرة الأولية.", "back_en": "Primary memory consists of RAM (temporary) and ROM (permanent).", "back_ar": "الذاكرة الأولية تتكوّن من RAM (مؤقتة) وROM (دائمة).", "img": "https://www.kingston.com/-/media/kingston/learn-more/2022/ram-vs-rom/ram-stick.jpg", "theme": "mix"}, {"title_en": "Role of RAM", "title_ar": "‏دور RAM", "front_en": "What does RAM hold during normal operations?", "front_ar": "ماذا تخزّن RAM أثناء التشغيل العادي؟", "back_en": "The operating system, programs, and data currently in use for quick CPU access.", "back_ar": "نظام التشغيل والبرامج والبيانات قيد الاستخدام للوصول السريع من قِبل المعالج.", "img": "https://cdn.thewirecutter.com/wp-content/media/2022/08/ram-2048px-9393.jpg", "theme": "ram"}, {"title_en": "Role of ROM", "title_ar": "‏دور ROM", "front_en": "When is ROM used?", "front_ar": "متى تُستخدم ROM؟", "back_en": "During the startup (boot) process; after the system is running, ROM’s role is finished.", "back_ar": "أثناء الإقلاع؛ وبعد عمل النظام ينتهي دورها.", "img": "https://www.lifewire.com/thmb/_N8mfy5AgIMeW6pA5OvhO6FfJeM=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/bios-screen-5c6a3f734cedfd0001447c48.png", "theme": "rom"}, {"title_en": "RAM on Power‑Off", "title_ar": "‏RAM عند انقطاع الكهرباء", "front_en": "What happens to data in RAM when the computer is shut down?", "front_ar": "ماذا يحدث لبيانات RAM عند إيقاف تشغيل الحاسوب؟", "back_en": "The contents are lost because RAM is volatile.", "back_ar": "تُفقد المحتويات لأن RAM متطايرة.", "img": "https://cdn.wccftech.com/wp-content/uploads/2021/03/RAM-PC.jpg", "theme": "ram"}, {"title_en": "What’s in ROM", "title_ar": "‏ماذا في ROM", "front_en": "Give one example of what is stored in ROM.", "front_ar": "اذكر مثالًا لما يُخزَّن في ROM.", "back_en": "Boot program/firmware such as BIOS.", "back_ar": "برنامج الإقلاع/البرمجيات الثابتة مثل BIOS.", "img": "https://upload.wikimedia.org/wikipedia/commons/5/5e/ROM_memory_chip.jpg", "theme": "rom"}, {"title_en": "Primary vs Secondary", "title_ar": "‏الأولية مقابل الثانوية", "front_en": "Why must data from a hard drive be copied to RAM before processing?", "front_ar": "لماذا يجب نسخ البيانات من القرص الصلب إلى RAM قبل المعالجة؟", "back_en": "Because the CPU can directly access primary memory (RAM), not secondary storage.", "back_ar": "لأن المعالج يصل مباشرةً إلى الذاكرة الأولية (RAM) وليس التخزين الثانوي.", "img": "https://cdn.britannica.com/45/188745-050-CA8A91B3/computer-memory-chip.jpg", "theme": "mix"}, {"title_en": "Another Name for RAM", "title_ar": "‏اسم آخر لـ RAM", "front_en": "What is another name for RAM?", "front_ar": "ما الاسم الآخر لـ RAM؟", "back_en": "Read‑write memory, main memory, or internal memory.", "back_ar": "ذاكرة القراءة والكتابة، الذاكرة الرئيسية أو الداخلية.", "img": "https://www.crucial.com/content/dam/crucial/consumer/images/articles/how-to-install-ram/how-to-install-ram-hero.jpg", "theme": "ram"}, {"title_en": "Who writes ROM?", "title_ar": "‏من يكتب ROM؟", "front_en": "Who typically writes the contents of ROM?", "front_ar": "من يكتب عادةً محتوى ROM؟", "back_en": "The manufacturer at production time.", "back_ar": "الشركة المصنِّعة أثناء الإنتاج.", "img": "https://upload.wikimedia.org/wikipedia/commons/6/6e/EPROM-chip.jpg", "theme": "rom"}, {"title_en": "Data Flow (Simplified)", "title_ar": "‏تدفق البيانات (مبسّط)", "front_en": "Complete: Input → ____ → CPU → ____ → Output", "front_ar": "أكمل: إدخال ← ____ ← المعالج ← ____ ← إخراج", "back_en": "Input → RAM → CPU → RAM → Output.", "back_ar": "إدخال ← RAM ← المعالج ← RAM ← إخراج.", "img": "https://cdn.thewirecutter.com/wp-content/media/2022/02/cpu-2048px-0799.jpg", "theme": "mix"}, {"title_en": "Why More RAM Helps", "title_ar": "‏لماذا زيادة RAM مفيدة", "front_en": "Why does having more RAM improve multitasking?", "front_ar": "لماذا تزيد RAM الأكبر القدرة على تعدد المهام؟", "back_en": "More RAM lets more programs/data stay in fast primary memory for the CPU.", "back_ar": "RAM الأكبر تُبقي برامج/بيانات أكثر في الذاكرة السريعة المُتاحة للمعالج.", "img": "https://www.crucial.com/content/dam/crucial/consumer/images/learning-center/how-much-ram/hero.jpg", "theme": "ram"}, {"title_en": "Primary Memory Definition", "title_ar": "‏تعريف الذاكرة الأولية", "front_en": "Define primary memory.", "front_ar": "عرّف الذاكرة الأولية.", "back_en": "The fast memory (RAM/ROM) the CPU relies on to start up and process active data.", "back_ar": "الذاكرة السريعة (RAM/ROM) التي يعتمد عليها المعالج لبدء التشغيل ومعالجة البيانات النشطة.", "img": "https://cdn.thewirecutter.com/wp-content/media/2022/08/ram-2048px-9393.jpg", "theme": "mix"}, {"title_en": "RAM vs ROM (Key Difference)", "title_ar": "‏RAM مقابل ROM (الاختلاف الأساسي)", "front_en": "State the key difference between RAM and ROM.", "front_ar": "اذكر الفرق الجوهري بين RAM وROM.", "back_en": "RAM is temporary/volatile; ROM is permanent/non‑volatile.", "back_ar": "RAM مؤقتة/متطايرة؛ ROM دائمة/غير متطايرة.", "img": "https://www.kingston.com/-/media/kingston/learn-more/2022/ram-vs-rom/ram-stick.jpg", "theme": "mix"}, {"title_en": "What RAM Stores", "title_ar": "‏ما تخزّنه RAM", "front_en": "List two things typically stored in RAM during use.", "front_ar": "اذكر شيئين يُخزّنان عادةً في RAM أثناء الاستخدام.", "back_en": "The operating system and active program data.", "back_ar": "نظام التشغيل وبيانات البرنامج النشطة.", "img": "https://cdn.mos.cms.futurecdn.net/fN8LfVk4giVznCg5dWibTa.jpg", "theme": "ram"}, {"title_en": "What ROM Stores", "title_ar": "‏ما تخزّنه ROM", "front_en": "Give one purpose of data stored in ROM.", "front_ar": "اذكر غرضًا واحدًا للبيانات المخزّنة في ROM.", "back_en": "To initialize hardware and start the boot process.", "back_ar": "تهيئة العتاد وبدء عملية الإقلاع.", "img": "https://www.lifewire.com/thmb/_N8mfy5AgIMeW6pA5OvhO6FfJeM=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/bios-screen-5c6a3f734cedfd0001447c48.png", "theme": "rom"}, {"title_en": "Why CPU Uses RAM", "title_ar": "‏لماذا يستخدم المعالج RAM", "front_en": "Why does the CPU read/write from RAM instead of the hard drive during processing?", "front_ar": "لماذا يقرأ/يكتب المعالج من RAM بدلًا من القرص الصلب أثناء المعالجة؟", "back_en": "RAM is primary, much faster, and directly accessible by the CPU.", "back_ar": "RAM أولية وأسرع بكثير ويمكن للمعالج الوصول إليها مباشرةً.", "img": "https://cdn.britannica.com/45/188745-050-CA8A91B3/computer-memory-chip.jpg", "theme": "ram"}, {"title_en": "Read‑Write vs Read‑Only", "title_ar": "‏قراءة‑كتابة مقابل قراءة فقط", "front_en": "Match the term: RAM is ______; ROM is ______.", "front_ar": "أكمل: RAM هي ______؛ وROM هي ______.", "back_en": "RAM is read‑write; ROM is read‑only.", "back_ar": "RAM للقراءة والكتابة؛ ROM للقراءة فقط.", "img": "https://www.crucial.com/content/dam/crucial/consumer/images/learning-center/what-is-ram/what-is-ram-hero.jpg", "theme": "mix"}];
+    const grid = document.getElementById('grid');
+    let order = [...Array(DATA.length).keys()];
+
+    function makeCard(item) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const inner = document.createElement('div');
+      inner.className = 'inner';
+      card.appendChild(inner);
+
+      const front = document.createElement('div');
+      front.className = 'face front';
+      const back = document.createElement('div');
+      back.className = 'face back';
+
+      const tagF = document.createElement('div');
+      tagF.className = 'tag ' + item.theme;
+      tagF.textContent = item.theme.toUpperCase();
+      const imgF = document.createElement('div');
+      imgF.className = 'imgwrap';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.src = item.img;
+      img.alt = item.title_en;
+      imgF.appendChild(img);
+      const hEnF = document.createElement('div');
+      hEnF.className = 'heading';
+      hEnF.textContent = item.front_en;
+      const hArF = document.createElement('div');
+      hArF.className = 'heading ar';
+      hArF.textContent = item.front_ar;
+      const flipBtn = document.createElement('button');
+      flipBtn.className = 'flipbtn';
+      flipBtn.textContent = 'Flip';
+      flipBtn.onclick = () => card.classList.toggle('flipped');
+
+      front.appendChild(tagF);
+      front.appendChild(imgF);
+      front.appendChild(hEnF);
+      front.appendChild(hArF);
+      front.appendChild(flipBtn);
+
+      const tagB = document.createElement('div');
+      tagB.className = 'tag ' + item.theme;
+      tagB.textContent = 'ANSWER';
+      const hEnB = document.createElement('div');
+      hEnB.className = 'heading';
+      hEnB.textContent = item.title_en;
+      const tEnB = document.createElement('div');
+      tEnB.className = 'text';
+      tEnB.textContent = item.back_en;
+      const hArB = document.createElement('div');
+      hArB.className = 'heading ar';
+      hArB.textContent = item.title_ar;
+      const tArB = document.createElement('div');
+      tArB.className = 'text ar';
+      tArB.textContent = item.back_ar;
+      const flipBtn2 = document.createElement('button');
+      flipBtn2.className = 'flipbtn';
+      flipBtn2.textContent = 'Flip Back';
+      flipBtn2.onclick = () => card.classList.toggle('flipped');
+
+      back.appendChild(tagB);
+      back.appendChild(hEnB);
+      back.appendChild(tEnB);
+      back.appendChild(hArB);
+      back.appendChild(tArB);
+      back.appendChild(flipBtn2);
+
+      inner.appendChild(front);
+      inner.appendChild(back);
+      return card;
+    }
+
+    function render(filter='all') {
+      grid.innerHTML = '';
+      order.forEach(i => {
+        const it = DATA[i];
+        if (filter !== 'all' && it.theme !== filter) return;
+        grid.appendChild(makeCard(it));
+      });
+    }
+
+    function shuffle() {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      render(document.getElementById('filterSelect').value);
+    }
+
+    document.getElementById('shuffleBtn').onclick = shuffle;
+    document.getElementById('resetBtn').onclick = () => { order = [...Array(DATA.length).keys()]; render(document.getElementById('filterSelect').value); };
+    document.getElementById('filterSelect').onchange = (e) => render(e.target.value);
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+  </script>
+</body>
+</html>
